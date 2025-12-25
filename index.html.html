@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IEEE Reference Deduplicator with Mapping</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-6">
+    <div class="max-w-6xl mx-auto">
+        <div class="bg-white rounded-lg shadow-xl p-8">
+            <div class="flex items-center gap-3 mb-6">
+                <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                <h1 class="text-3xl font-bold text-gray-800">IEEE Reference Deduplicator with Mapping</h1>
+            </div>
+
+            <div id="inputSection">
+                <p class="text-gray-600 mb-4">
+                    Add references for each chapter separately. The tool will create a global reference list and map local to global numbering.
+                </p>
+
+                <div id="chaptersContainer"></div>
+
+                <div class="flex gap-4 mb-6">
+                    <button onclick="addChapter()" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors font-medium">
+                        + Add Chapter
+                    </button>
+                </div>
+
+                <div class="flex gap-4">
+                    <button onclick="processReferences()" class="flex items-center gap-2 bg-indigo-600 text-white px-6 py-3 rounded-lg hover:bg-indigo-700 transition-colors font-medium">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        Process & Map References
+                    </button>
+                    <button onclick="reset()" class="px-6 py-3 border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium">
+                        Clear All
+                    </button>
+                </div>
+            </div>
+
+            <div id="resultsSection" style="display: none;">
+                <div class="grid md:grid-cols-3 gap-4 mb-6">
+                    <div class="bg-green-50 border-2 border-green-200 rounded-lg p-4">
+                        <h3 class="font-bold text-green-800 mb-2">Global References</h3>
+                        <p class="text-3xl font-bold text-green-600" id="globalCount">0</p>
+                    </div>
+                    <div class="bg-blue-50 border-2 border-blue-200 rounded-lg p-4">
+                        <h3 class="font-bold text-blue-800 mb-2">Total References</h3>
+                        <p class="text-3xl font-bold text-blue-600" id="totalCount">0</p>
+                    </div>
+                    <div class="bg-orange-50 border-2 border-orange-200 rounded-lg p-4">
+                        <h3 class="font-bold text-orange-800 mb-2">Duplicates Removed</h3>
+                        <p class="text-3xl font-bold text-orange-600" id="dupCount">0</p>
+                    </div>
+                </div>
+
+                <div class="mb-6 bg-indigo-50 border-2 border-indigo-200 rounded-lg p-4">
+                    <h3 class="font-bold text-indigo-800 mb-3">Reference Mapping (Local → Global)</h3>
+                    <div class="max-h-96 overflow-y-auto" id="mappingDisplay"></div>
+                </div>
+
+                <div class="bg-gray-50 border-2 border-gray-200 rounded-lg p-4 mb-6">
+                    <h3 class="font-bold text-gray-800 mb-3">Global Reference List:</h3>
+                    <div class="max-h-96 overflow-y-auto bg-white p-4 rounded border border-gray-200" id="referencesList"></div>
+                </div>
+
+                <div class="flex flex-wrap gap-4">
+                    <button onclick="copyToClipboard()" class="flex items-center gap-2 bg-indigo-600 text-white px-6 py-3 rounded-lg hover:bg-indigo-700 transition-colors font-medium">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        Copy References
+                    </button>
+                    <button onclick="downloadReferences()" class="flex items-center gap-2 bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors font-medium">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        Download References
+                    </button>
+                    <button onclick="downloadMapping()" class="flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        Download Mapping
+                    </button>
+                    <button onclick="reset()" class="px-6 py-3 border-2 border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium">
+                        Start Over
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-6 bg-white rounded-lg shadow-lg p-6">
+            <h3 class="font-bold text-gray-800 mb-3">How to use:</h3>
+            <ul class="space-y-2 text-gray-600">
+                <li class="flex items-start gap-2">
+                    <span class="text-indigo-600 font-bold">1.</span>
+                    <span>Add chapters and paste references for each chapter separately</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="text-indigo-600 font-bold">2.</span>
+                    <span>Click "Process & Map References" to generate global list and mapping</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="text-indigo-600 font-bold">3.</span>
+                    <span>View the mapping showing how each local [X] maps to global [Y]</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="text-indigo-600 font-bold">4.</span>
+                    <span>Download the global reference list and mapping file</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <span class="text-indigo-600 font-bold">5.</span>
+                    <span>Update your chapter citations using the mapping guide</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let chapters = [];
+        let chapterIdCounter = 1;
+        let uniqueRefs = [];
+        let mapping = [];
+        let duplicates = [];
+
+        function normalizeReference(ref) {
+            let normalized = ref.trim().toLowerCase();
+            normalized = normalized.replace(/^\[\d+\]\s*/, '');
+            normalized = normalized.replace(/[.,;:"'`\-_()[\]{}]/g, ' ');
+            normalized = normalized
+                .replace(/\btrans\b\.?/g, 'transactions')
+                .replace(/\bproc\b\.?/g, 'proceedings')
+                .replace(/\bconf\b\.?/g, 'conference')
+                .replace(/\bint\b\.?/g, 'international')
+                .replace(/\bvol\b\.?/g, 'volume')
+                .replace(/\bno\b\.?/g, 'number')
+                .replace(/\bpp\b\.?/g, 'pages')
+                .replace(/\bjan\b\.?/g, 'january')
+                .replace(/\bfeb\b\.?/g, 'february')
+                .replace(/\bmar\b\.?/g, 'march')
+                .replace(/\bapr\b\.?/g, 'april')
+                .replace(/\bjun\b\.?/g, 'june')
+                .replace(/\bjul\b\.?/g, 'july')
+                .replace(/\baug\b\.?/g, 'august')
+                .replace(/\bsep\b\.?/g, 'september')
+                .replace(/\bsept\b\.?/g, 'september')
+                .replace(/\boct\b\.?/g, 'october')
+                .replace(/\bnov\b\.?/g, 'november')
+                .replace(/\bdec\b\.?/g, 'december');
+            normalized = normalized.replace(/\s+/g, ' ').trim();
+            return normalized;
+        }
+
+        function extractKeyInfo(ref) {
+            const normalized = normalizeReference(ref);
+            const words = normalized.split(' ');
+            return words.slice(0, 30).join(' ');
+        }
+
+        function removeLocalNumbers(ref) {
+            return ref.replace(/^\[\d+\]\s*/, '').trim();
+        }
+
+        function addChapter() {
+            const chapter = {
+                id: chapterIdCounter++,
+                name: `Chapter ${chapters.length + 1}`,
+                references: ''
+            };
+            chapters.push(chapter);
+            renderChapters();
+        }
+
+        function removeChapter(id) {
+            if (chapters.length > 1) {
+                chapters = chapters.filter(ch => ch.id !== id);
+                renderChapters();
+            }
+        }
+
+        function updateChapter(id, field, value) {
+            const chapter = chapters.find(ch => ch.id === id);
+            if (chapter) {
+                chapter[field] = value;
+            }
+        }
+
+        function renderChapters() {
+            const container = document.getElementById('chaptersContainer');
+            container.innerHTML = chapters.map(chapter => `
+                <div class="mb-6 p-4 bg-gray-50 rounded-lg border-2 border-gray-200">
+                    <div class="flex items-center gap-3 mb-3">
+                        <input type="text" value="${chapter.name}" 
+                            onchange="updateChapter(${chapter.id}, 'name', this.value)"
+                            class="text-lg font-bold text-gray-800 bg-white px-3 py-1 rounded border-2 border-gray-300 focus:border-indigo-500 focus:outline-none">
+                        ${chapters.length > 1 ? `
+                            <button onclick="removeChapter(${chapter.id})" 
+                                class="text-red-600 hover:text-red-700 text-sm font-medium">
+                                Remove
+                            </button>
+                        ` : ''}
+                    </div>
+                    <textarea 
+                        onchange="updateChapter(${chapter.id}, 'references', this.value)"
+                        placeholder="Paste references for this chapter (one per line)
+[1] A. Author, &quot;Title,&quot; Journal, vol. X, 2020.
+[2] B. Writer, &quot;Paper,&quot; Conference, 2019."
+                        class="w-full h-32 p-3 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none font-mono text-sm">${chapter.references}</textarea>
+                </div>
+            `).join('');
+        }
+
+        function processReferences() {
+            const seen = new Map();
+            uniqueRefs = [];
+            duplicates = [];
+            mapping = [];
+
+            chapters.forEach(chapter => {
+                const refList = chapter.references.split('\n').filter(ref => ref.trim() !== '');
+                
+                refList.forEach((ref, localIndex) => {
+                    const fingerprint = extractKeyInfo(ref);
+                    const localNumber = localIndex + 1;
+                    
+                    if (seen.has(fingerprint)) {
+                        const globalNumber = seen.get(fingerprint).globalIndex;
+                        duplicates.push({
+                            original: ref,
+                            chapter: chapter.name,
+                            localNumber: localNumber,
+                            globalNumber: globalNumber
+                        });
+                        mapping.push({
+                            chapter: chapter.name,
+                            localNumber: localNumber,
+                            globalNumber: globalNumber,
+                            reference: ref.trim(),
+                            isDuplicate: true
+                        });
+                    } else {
+                        const globalNumber = uniqueRefs.length + 1;
+                        seen.set(fingerprint, { ref: ref.trim(), globalIndex: globalNumber });
+                        uniqueRefs.push(ref.trim());
+                        mapping.push({
+                            chapter: chapter.name,
+                            localNumber: localNumber,
+                            globalNumber: globalNumber,
+                            reference: ref.trim(),
+                            isDuplicate: false
+                        });
+                    }
+                });
+            });
+
+            displayResults();
+        }
+
+        function displayResults() {
+            document.getElementById('inputSection').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'block';
+
+            document.getElementById('globalCount').textContent = uniqueRefs.length;
+            document.getElementById('totalCount').textContent = mapping.length;
+            document.getElementById('dupCount').textContent = duplicates.length;
+
+            // Display mapping
+            const mappingHtml = chapters.map(chapter => {
+                const chapterRefs = mapping.filter(m => m.chapter === chapter.name);
+                if (chapterRefs.length === 0) return '';
+                return `
+                    <div class="mb-4">
+                        <h4 class="font-bold text-gray-800 mb-2 bg-white p-2 rounded">${chapter.name}</h4>
+                        <div class="space-y-1 pl-4">
+                            ${chapterRefs.map(m => `
+                                <div class="text-sm p-2 rounded ${m.isDuplicate ? 'bg-orange-100' : 'bg-white'}">
+                                    <span class="font-mono font-bold text-blue-600">[${m.localNumber}]</span>
+                                    <span class="mx-2">→</span>
+                                    <span class="font-mono font-bold text-green-600">[${m.globalNumber}]</span>
+                                    ${m.isDuplicate ? '<span class="ml-2 text-xs text-orange-600 font-bold">(DUPLICATE)</span>' : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('mappingDisplay').innerHTML = mappingHtml;
+
+            // Display references
+            const refsHtml = uniqueRefs.map((ref, idx) => `
+                <div class="mb-3 pb-3 border-b border-gray-200 last:border-b-0">
+                    <span class="text-sm font-bold text-indigo-600 mr-2">[${idx + 1}]</span>
+                    <span class="text-sm text-gray-700">${removeLocalNumbers(ref)}</span>
+                </div>
+            `).join('');
+            document.getElementById('referencesList').innerHTML = refsHtml;
+        }
+
+        function copyToClipboard() {
+            const content = uniqueRefs.map((ref, idx) => `[${idx + 1}] ${removeLocalNumbers(ref)}`).join('\n\n');
+            navigator.clipboard.writeText(content).then(() => {
+                alert('References copied to clipboard!');
+            });
+        }
+
+        function downloadReferences() {
+            const content = uniqueRefs.map((ref, idx) => `[${idx + 1}] ${removeLocalNumbers(ref)}`).join('\n\n');
+            download('unique_references.txt', content);
+        }
+
+        function downloadMapping() {
+            let content = 'REFERENCE MAPPING: LOCAL TO GLOBAL\n';
+            content += '='.repeat(80) + '\n\n';
+            
+            chapters.forEach(chapter => {
+                const chapterRefs = mapping.filter(m => m.chapter === chapter.name);
+                if (chapterRefs.length > 0) {
+                    content += `${chapter.name.toUpperCase()}\n`;
+                    content += '-'.repeat(80) + '\n';
+                    chapterRefs.forEach(m => {
+                        content += `[${m.localNumber}] → [${m.globalNumber}] ${m.isDuplicate ? '(DUPLICATE)' : ''}\n`;
+                    });
+                    content += '\n';
+                }
+            });
+
+            download('reference_mapping.txt', content);
+        }
+
+        function download(filename, text) {
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 100);
+        }
+
+        function reset() {
+            chapters = [];
+            chapterIdCounter = 1;
+            uniqueRefs = [];
+            mapping = [];
+            duplicates = [];
+            addChapter();
+            document.getElementById('inputSection').style.display = 'block';
+            document.getElementById('resultsSection').style.display = 'none';
+        }
+
+        // Initialize with one chapter
+        addChapter();
+    </script>
+</body>
+</html>
